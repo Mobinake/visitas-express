@@ -55,10 +55,11 @@ data class VisitFormUiState(
 class VisitFormViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val repository: VisitRepository,
+    private val editingVisitId: String? = null,
+    private val todayProvider: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
 
-    private val editingVisitId: String? =
-        savedStateHandle.toRoute<VisitFormDestination>().visitId
+    private var hasSaved: Boolean = false
 
     init {
         initializeDraftIfNeeded()
@@ -82,6 +83,13 @@ class VisitFormViewModel(
         _uiState.value = buildUiStateFromHandle()
     }
 
+    fun onDatePickerDismissed() {
+        if (savedStateHandle.get<String>(KEY_DATE_ISO).isNullOrBlank()) {
+            savedStateHandle[KEY_DATE_TOUCHED] = true
+            _uiState.value = buildUiStateFromHandle()
+        }
+    }
+
     fun onTimeSelected(hour: Int, minute: Int) {
         savedStateHandle[KEY_HOUR] = hour.coerceIn(0, 23)
         savedStateHandle[KEY_MINUTE] = minute.coerceIn(0, 59)
@@ -97,9 +105,11 @@ class VisitFormViewModel(
     }
 
     /**
-     * Valida el formulario completo y persiste la visita en el repositorio si es válido.
+     * Valida el formulario completo y persiste la visita una sola vez en el repositorio.
      */
     fun onSaveClick(): Boolean {
+        if (hasSaved) return false
+
         val current = _uiState.value
         val selectedDate = parseDateIso(savedStateHandle.get<String>(KEY_DATE_ISO).orEmpty())
         if (!current.isFormValid || selectedDate == null) {
@@ -123,6 +133,7 @@ class VisitFormViewModel(
             notes = current.notes.trim(),
             status = current.status,
         )
+        hasSaved = true
         repository.saveVisit(visit)
         return true
     }
@@ -147,7 +158,7 @@ class VisitFormViewModel(
                 savedStateHandle[KEY_TARGET_MISSING] = true
             }
         } else {
-            savedStateHandle[KEY_DATE_ISO] = ""
+            savedStateHandle[KEY_DATE_ISO] = todayProvider().toString()
             savedStateHandle[KEY_HOUR] = DEFAULT_VISIT_HOUR
             savedStateHandle[KEY_MINUTE] = DEFAULT_VISIT_MINUTE
             savedStateHandle[KEY_STATUS] = VisitStatus.PENDIENTE.name
@@ -252,9 +263,11 @@ class VisitFormViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as VisitasExpressApplication
+                val handle = createSavedStateHandle()
                 VisitFormViewModel(
-                    savedStateHandle = createSavedStateHandle(),
+                    savedStateHandle = handle,
                     repository = app.visitRepository,
+                    editingVisitId = handle.toRoute<VisitFormDestination>().visitId,
                 )
             }
         }

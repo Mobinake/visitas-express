@@ -9,23 +9,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.tufdora.visitasexpress.VisitasExpressApplication
+import com.tufdora.visitasexpress.data.UserPreferencesRepository
 import com.tufdora.visitasexpress.data.VisitRepository
 import com.tufdora.visitasexpress.model.Visit
+import com.tufdora.visitasexpress.model.VisitFilter
 import com.tufdora.visitasexpress.model.VisitStatus
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-
-/**
- * Opciones de filtrado por estado disponibles en la lista principal.
- */
-enum class VisitFilter(val label: String) {
-    TODAS("Todas"),
-    PENDIENTES("Pendientes"),
-    COMPLETADAS("Completadas"),
-}
+import kotlinx.coroutines.launch
 
 /**
  * Estado inmutable observado por la pantalla de listado de visitas (UDF).
@@ -39,20 +32,20 @@ data class VisitsListUiState(
 
 /**
  * ViewModel de la pantalla principal: combina las visitas del repositorio con búsqueda
- * respaldada en [SavedStateHandle] y filtro de estado.
+ * en [SavedStateHandle] y filtro persistido en [UserPreferencesRepository].
  */
 class VisitsListViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val repository: VisitRepository,
+    private val preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val searchQuery = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
-    private val selectedFilter = MutableStateFlow(VisitFilter.TODAS)
 
     val uiState: StateFlow<VisitsListUiState> = combine(
         repository.visits,
         searchQuery,
-        selectedFilter,
+        preferencesRepository.selectedFilter,
     ) { allVisits, query, filter ->
         buildUiState(allVisits, query, filter)
     }.stateIn(
@@ -61,7 +54,7 @@ class VisitsListViewModel(
         initialValue = buildUiState(
             allVisits = repository.visits.value,
             query = searchQuery.value,
-            filter = selectedFilter.value,
+            filter = VisitFilter.TODAS,
         ),
     )
 
@@ -70,7 +63,9 @@ class VisitsListViewModel(
     }
 
     fun onFilterSelected(filter: VisitFilter) {
-        selectedFilter.value = filter
+        viewModelScope.launch {
+            preferencesRepository.setSelectedFilter(filter)
+        }
     }
 
     fun onToggleVisitStatus(visitId: String) {
@@ -118,6 +113,7 @@ class VisitsListViewModel(
                 VisitsListViewModel(
                     savedStateHandle = createSavedStateHandle(),
                     repository = app.visitRepository,
+                    preferencesRepository = app.userPreferencesRepository,
                 )
             }
         }

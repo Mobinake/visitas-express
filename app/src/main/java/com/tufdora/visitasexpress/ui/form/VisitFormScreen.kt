@@ -43,10 +43,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,6 +81,7 @@ fun VisitFormRoute(
         onTitleChange = viewModel::onTitleChange,
         onPhoneChange = viewModel::onPhoneChange,
         onDateSelected = viewModel::onDateSelected,
+        onDatePickerDismissed = viewModel::onDatePickerDismissed,
         onTimeSelected = viewModel::onTimeSelected,
         onNotesChange = viewModel::onNotesChange,
         onStatusChange = viewModel::onStatusChange,
@@ -101,6 +105,7 @@ fun VisitFormScreen(
     onTitleChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onDateSelected: (Long) -> Unit,
+    onDatePickerDismissed: () -> Unit,
     onTimeSelected: (Int, Int) -> Unit,
     onNotesChange: (String) -> Unit,
     onStatusChange: (VisitStatus) -> Unit,
@@ -160,7 +165,10 @@ fun VisitFormScreen(
             initialSelectedDateMillis = uiState.selectedDateUtcMillis,
         )
         DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
+            onDismissRequest = {
+                showDatePicker = false
+                onDatePickerDismissed()
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -173,7 +181,12 @@ fun VisitFormScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                        onDatePickerDismissed()
+                    },
+                ) {
                     Text(text = "Cancelar")
                 }
             },
@@ -193,7 +206,9 @@ fun VisitFormScreen(
             title = { Text(text = "Seleccionar hora") },
             text = {
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                     contentAlignment = Alignment.Center,
                 ) {
                     TimePicker(state = timePickerState)
@@ -372,11 +387,12 @@ private fun PickerTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val currentOnClick by rememberUpdatedState(onClick)
 
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             if (interaction is PressInteraction.Release) {
-                onClick()
+                currentOnClick()
             }
         }
     }
@@ -387,7 +403,12 @@ private fun PickerTextField(
         readOnly = true,
         singleLine = true,
         interactionSource = interactionSource,
-        modifier = modifier,
+        modifier = modifier.semantics {
+            onClick(label = label) {
+                currentOnClick()
+                true
+            }
+        },
         label = { Text(text = label) },
         placeholder = { Text(text = placeholder) },
         isError = isError,
@@ -425,11 +446,15 @@ private fun MissingEditTargetContent(
 private fun VisitFormScreenCreatePreview() {
     VisitasExpressTheme {
         VisitFormScreen(
-            uiState = VisitFormUiState(),
+            uiState = VisitFormUiState(
+                dateDisplay = "07/12/2026",
+                selectedDateUtcMillis = localDateToUtcMillis(LocalDate.of(2026, 12, 7)),
+            ),
             onBackClick = {},
             onTitleChange = {},
             onPhoneChange = {},
             onDateSelected = {},
+            onDatePickerDismissed = {},
             onTimeSelected = { _, _ -> },
             onNotesChange = {},
             onStatusChange = {},
@@ -460,6 +485,7 @@ private fun VisitFormScreenEditPreview() {
             onTitleChange = {},
             onPhoneChange = {},
             onDateSelected = {},
+            onDatePickerDismissed = {},
             onTimeSelected = { _, _ -> },
             onNotesChange = {},
             onStatusChange = {},

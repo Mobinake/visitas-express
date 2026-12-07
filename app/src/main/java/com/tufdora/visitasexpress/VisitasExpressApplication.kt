@@ -1,7 +1,9 @@
 package com.tufdora.visitasexpress
 
 import android.app.Application
+import com.tufdora.visitasexpress.data.DataStoreUserPreferencesRepository
 import com.tufdora.visitasexpress.data.InMemoryVisitRepository
+import com.tufdora.visitasexpress.data.UserPreferencesRepository
 import com.tufdora.visitasexpress.data.VisitRepository
 
 /**
@@ -9,4 +11,7 @@ import com.tufdora.visitasexpress.data.VisitRepository
  */
 class VisitasExpressApplication : Application() {
     val visitRepository: VisitRepository by lazy { InMemoryVisitRepository() }
+    val userPreferencesRepository: UserPreferencesRepository by lazy {
+        DataStoreUserPreferencesRepository(applicationContext)
+    }
 }
