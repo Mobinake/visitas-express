@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tufdora.visitasexpress.data.SeedVisits
 import com.tufdora.visitasexpress.model.Visit
+import com.tufdora.visitasexpress.model.VisitFilter
 import com.tufdora.visitasexpress.model.VisitStatus
 import com.tufdora.visitasexpress.ui.theme.VisitasExpressTheme
 

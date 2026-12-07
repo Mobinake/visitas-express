@@ -1,6 +1,5 @@
 package com.tufdora.visitasexpress.ui.detail
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -27,14 +26,12 @@ sealed interface VisitDetailUiState {
 }
 
 /**
- * ViewModel del detalle: extrae `visitId` de [SavedStateHandle] y observa la visita en tiempo real.
+ * ViewModel del detalle: observa la visita seleccionada en tiempo real y permite cambiar su estado.
  */
 class VisitDetailViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val visitId: String,
     private val repository: VisitRepository,
 ) : ViewModel() {
-
-    private val visitId: String = savedStateHandle.toRoute<VisitDetailDestination>().visitId
 
     val uiState: StateFlow<VisitDetailUiState> = repository.visits
         .map { visits -> visits.toDetailUiState(visitId) }
@@ -57,8 +54,9 @@ class VisitDetailViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as VisitasExpressApplication
+                val visitId = createSavedStateHandle().toRoute<VisitDetailDestination>().visitId
                 VisitDetailViewModel(
-                    savedStateHandle = createSavedStateHandle(),
+                    visitId = visitId,
                     repository = app.visitRepository,
                 )
             }

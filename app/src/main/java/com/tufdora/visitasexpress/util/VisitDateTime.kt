@@ -6,16 +6,20 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 import java.util.Locale
 
 private val DATE_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ROOT)
+    DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT)
+        .withResolverStyle(ResolverStyle.STRICT)
 
 private val TIME_FORMATTER: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+        .withResolverStyle(ResolverStyle.STRICT)
 
 private val DATE_TIME_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ROOT)
+    DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm", Locale.ROOT)
+        .withResolverStyle(ResolverStyle.STRICT)
 
 const val DEFAULT_VISIT_HOUR: Int = 10
 const val DEFAULT_VISIT_MINUTE: Int = 0
@@ -61,7 +65,8 @@ fun formatScheduledAt(date: LocalDate, hour: Int, minute: Int): String =
     LocalDateTime.of(date, LocalTime.of(hour, minute)).format(DATE_TIME_FORMATTER)
 
 /**
- * Intenta parsear `dd/MM/yyyy HH:mm` o `dd/MM/yyyy`; devuelve `null` si el formato no coincide.
+ * Intenta parsear `dd/MM/yyyy HH:mm` o `dd/MM/yyyy` de forma estricta;
+ * devuelve `null` si el formato o la fecha no es válida (ej. `31/02/2026`).
  */
 fun parseScheduledAt(raw: String): ParsedScheduledAt? {
     val trimmed = raw.trim()

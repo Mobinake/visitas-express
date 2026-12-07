@@ -9,6 +9,15 @@ enum class VisitStatus {
 }
 
 /**
+ * Opciones de filtrado por estado disponibles en la lista principal.
+ */
+enum class VisitFilter(val label: String) {
+    TODAS("Todas"),
+    PENDIENTES("Pendientes"),
+    COMPLETADAS("Completadas"),
+}
+
+/**
  * Representa una visita o cita programada con un contacto.
  */
 data class Visit(
