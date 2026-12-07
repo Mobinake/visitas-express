@@ -1,8 +1,10 @@
 package com.tufdora.visitasexpress.ui.visits
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -36,13 +38,15 @@ data class VisitsListUiState(
 )
 
 /**
- * ViewModel de la pantalla principal: combina las visitas del repositorio con búsqueda y filtro.
+ * ViewModel de la pantalla principal: combina las visitas del repositorio con búsqueda
+ * respaldada en [SavedStateHandle] y filtro de estado.
  */
 class VisitsListViewModel(
+    private val savedStateHandle: SavedStateHandle,
     private val repository: VisitRepository,
 ) : ViewModel() {
 
-    private val searchQuery = MutableStateFlow("")
+    private val searchQuery = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
     private val selectedFilter = MutableStateFlow(VisitFilter.TODAS)
 
     val uiState: StateFlow<VisitsListUiState> = combine(
@@ -50,27 +54,19 @@ class VisitsListViewModel(
         searchQuery,
         selectedFilter,
     ) { allVisits, query, filter ->
-        val normalizedQuery = query.trim()
-        val filteredVisits = allVisits.filter { visit ->
-            matchesFilter(visit, filter) && matchesQuery(visit, normalizedQuery)
-        }
-        VisitsListUiState(
-            query = query,
-            selectedFilter = filter,
-            visits = filteredVisits,
-            totalCount = allVisits.size,
-        )
+        buildUiState(allVisits, query, filter)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = VisitsListUiState(
-            visits = repository.visits.value,
-            totalCount = repository.visits.value.size,
+        initialValue = buildUiState(
+            allVisits = repository.visits.value,
+            query = searchQuery.value,
+            filter = selectedFilter.value,
         ),
     )
 
     fun onQueryChange(newQuery: String) {
-        searchQuery.value = newQuery
+        savedStateHandle[KEY_SEARCH_QUERY] = newQuery
     }
 
     fun onFilterSelected(filter: VisitFilter) {
@@ -79,6 +75,23 @@ class VisitsListViewModel(
 
     fun onToggleVisitStatus(visitId: String) {
         repository.toggleStatus(visitId)
+    }
+
+    private fun buildUiState(
+        allVisits: List<Visit>,
+        query: String,
+        filter: VisitFilter,
+    ): VisitsListUiState {
+        val normalizedQuery = query.trim()
+        val filteredVisits = allVisits.filter { visit ->
+            matchesFilter(visit, filter) && matchesQuery(visit, normalizedQuery)
+        }
+        return VisitsListUiState(
+            query = query,
+            selectedFilter = filter,
+            visits = filteredVisits,
+            totalCount = allVisits.size,
+        )
     }
 
     private fun matchesFilter(visit: Visit, filter: VisitFilter): Boolean =
@@ -97,10 +110,15 @@ class VisitsListViewModel(
     }
 
     companion object {
+        private const val KEY_SEARCH_QUERY = "visits_search_query"
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as VisitasExpressApplication
-                VisitsListViewModel(app.visitRepository)
+                VisitsListViewModel(
+                    savedStateHandle = createSavedStateHandle(),
+                    repository = app.visitRepository,
+                )
             }
         }
     }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun VisitDetailRoute(
     onBackClick: () -> Unit,
+    onEditClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VisitDetailViewModel = viewModel(factory = VisitDetailViewModel.Factory),
 ) {
@@ -78,6 +80,12 @@ fun VisitDetailRoute(
     VisitDetailScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        onEditClick = {
+            val visitId = (uiState as? VisitDetailUiState.Found)?.visit?.id
+            if (visitId != null) {
+                onEditClick(visitId)
+            }
+        },
         onToggleStatus = viewModel::onToggleStatus,
         onSendWhatsAppClick = { visit ->
             when (openWhatsAppReminder(context, visit)) {
@@ -106,6 +114,7 @@ fun VisitDetailRoute(
 fun VisitDetailScreen(
     uiState: VisitDetailUiState,
     onBackClick: () -> Unit,
+    onEditClick: () -> Unit,
     onToggleStatus: () -> Unit,
     onSendWhatsAppClick: (Visit) -> Unit,
     onShareSummaryClick: (Visit) -> Unit,
@@ -123,6 +132,16 @@ fun VisitDetailScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver",
                         )
+                    }
+                },
+                actions = {
+                    if (uiState is VisitDetailUiState.Found) {
+                        IconButton(onClick = onEditClick) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Editar visita",
+                            )
+                        }
                     }
                 },
             )
@@ -296,6 +315,7 @@ private fun VisitDetailScreenFoundPreview() {
         VisitDetailScreen(
             uiState = VisitDetailUiState.Found(SeedVisits.first()),
             onBackClick = {},
+            onEditClick = {},
             onToggleStatus = {},
             onSendWhatsAppClick = {},
             onShareSummaryClick = {},
@@ -310,6 +330,7 @@ private fun VisitDetailScreenNotFoundPreview() {
         VisitDetailScreen(
             uiState = VisitDetailUiState.NotFound,
             onBackClick = {},
+            onEditClick = {},
             onToggleStatus = {},
             onSendWhatsAppClick = {},
             onShareSummaryClick = {},
