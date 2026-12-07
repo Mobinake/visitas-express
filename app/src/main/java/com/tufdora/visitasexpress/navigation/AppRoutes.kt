@@ -13,3 +13,10 @@ data object VisitsListDestination
  */
 @Serializable
 data class VisitDetailDestination(val visitId: String)
+
+/**
+ * Destino reutilizable de formulario: `visitId == null` crea una visita nueva,
+ * mientras que un ID no nulo edita la visita existente.
+ */
+@Serializable
+data class VisitFormDestination(val visitId: String? = null)

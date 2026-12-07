@@ -21,7 +21,7 @@ enum class IntentLaunchResult {
  * Conserva solo los dígitos del teléfono para construir enlaces `https://wa.me/<numero>`.
  */
 fun sanitizePhoneForWhatsApp(rawPhone: String): String =
-    rawPhone.filter { it.isDigit() }
+    rawPhone.filter { it in '0'..'9' }
 
 /**
  * Construye el texto prellenado para el recordatorio por WhatsApp.
